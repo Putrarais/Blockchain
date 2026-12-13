@@ -6,6 +6,9 @@ contract Hipelem {
     // Enum untuk Pilihan Dropdown di Remix
     enum Genre { Action, Comedy, Drama, Horror, Romance, SciFi, Thriller, Documentary }
 
+    // Status tayang film (status awal setiap film baru = BelumTayang)
+    enum StatusFilm { BelumTayang, SegeraTayang, SedangTayang }
+
     // Struct Internal Penyimpanan Data Film
     struct Film {
         uint256 id;
@@ -16,6 +19,7 @@ contract Hipelem {
         Genre genre;
         address pembuat;
         bool ada;
+        StatusFilm status;
     }
 
     // Struct Tampilan untuk Daftar Keseluruhan
@@ -28,6 +32,7 @@ contract Hipelem {
         string genreStr;
         address pembuat;
         bool ada;
+        string statusStr;
     }
 
     // Struct Tampilan Film Milik Alamat Tertentu (satu film = satu blok)
@@ -72,6 +77,7 @@ contract Hipelem {
     event FilmDiperbarui(uint256 indexed id, string sinopsisBaru);
     event KepemilikanDipindah(uint256 indexed id, address indexed pemilikLama, address indexed pemilikBaru);
     event FilmDihapus(uint256 indexed id, address indexed pembuat);
+    event StatusBerubah(uint256 indexed id, string statusBaru, address indexed pelaku);
 
     // Modifier Keamanan (berdasarkan ID film)
     modifier hanyaPembuat(uint256 _id) {
@@ -92,6 +98,14 @@ contract Hipelem {
         if (_genre == Genre.SciFi) return "SciFi";
         if (_genre == Genre.Thriller) return "Thriller";
         if (_genre == Genre.Documentary) return "Documentary";
+        return "Unknown";
+    }
+
+    // Fungsi Pendukung: Konversi Status ke String
+    function statusToString(StatusFilm _status) public pure returns (string memory) {
+        if (_status == StatusFilm.BelumTayang) return "Belum Tayang";
+        if (_status == StatusFilm.SegeraTayang) return "Segera Tayang";
+        if (_status == StatusFilm.SedangTayang) return "Sedang Tayang";
         return "Unknown";
     }
 
@@ -143,7 +157,8 @@ contract Hipelem {
             sinopsis: _sinopsis,
             genre: _genre,
             pembuat: msg.sender,
-            ada: true
+            ada: true,
+            status: StatusFilm.BelumTayang
         }));
         idKeIndex[idBaru] = semuaFilm.length - 1;
         listFilmBioskop[msg.sender].push(idBaru);
@@ -202,6 +217,16 @@ contract Hipelem {
         emit KepemilikanDipindah(_id, pemilikLama, _pemilikBaru);
     }
 
+    // 4b. Ubah Status Tayang Film - hanya pembuat/pemilik film; urutan: Belum -> Segera -> Sedang
+    function ubahStatusFilm(uint256 _id, StatusFilm _statusBaru) public hanyaPembuat(_id) {
+        Film storage f = semuaFilm[idKeIndex[_id]];
+        require(f.status != _statusBaru, "Error: Status film sudah sama.");
+        // Perbaikan F1 (audit): status hanya boleh maju satu tahap. SedangTayang = status akhir.
+        require(uint256(_statusBaru) == uint256(f.status) + 1, "Error: Status harus berurutan.");
+        f.status = _statusBaru;
+        emit StatusBerubah(_id, statusToString(_statusBaru), msg.sender);
+    }
+
     // 5. Hapus Film (Penguat) - pakai ID film
     function hapusFilm(uint256 _id) public hanyaPembuat(_id) {
         semuaFilm[idKeIndex[_id]].ada = false;
@@ -222,7 +247,8 @@ contract Hipelem {
                 sinopsis: f.sinopsis,
                 genreStr: genreToString(f.genre),
                 pembuat: f.pembuat,
-                ada: f.ada
+                ada: f.ada,
+                statusStr: statusToString(f.status)
             });
         }
         return hasil;
@@ -270,5 +296,23 @@ contract Hipelem {
             });
         }
         return hasil;
+    }
+
+    // ==================== [BARU P14] Dokumen film di IPFS (hash-on-chain) ====================
+    // Yang disimpan on-chain hanya CID-nya (sidik jari file). Filenya sendiri ada di IPFS (Pinata).
+
+    // CID dokumen per ID film ("" = belum ada dokumen).
+    mapping(uint256 => string) public dokumenFilm;
+
+    // Jejak penautan CID, supaya tercatat di Live Feed (siapa, kapan, CID apa).
+    event DokumenDitautkan(uint256 indexed id, string cid, address indexed pelaku);
+
+    // Simpan/ganti CID dokumen sebuah film. Pengaman = hanyaPembuat (pemilik film), sama seperti fungsi tulis lain.
+    function simpanDokumen(uint256 _id, string calldata _cid) public hanyaPembuat(_id) {
+        require(bytes(_cid).length > 0, "Error: CID dokumen tidak boleh kosong.");
+        require(bytes(_cid).length <= 100, "Error: CID dokumen terlalu panjang.");
+
+        dokumenFilm[_id] = _cid;
+        emit DokumenDitautkan(_id, _cid, msg.sender);
     }
 }

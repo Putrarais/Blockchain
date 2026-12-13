@@ -40,4 +40,11 @@ export default defineConfig({
       accounts: [configVariable("SEPOLIA_PRIVATE_KEY")],
     },
   },
+  // Praktikum 15: verifikasi source code di Etherscan (plugin hardhat-verify sudah ikut di toolbox).
+  // API key dibaca lewat configVariable (keystore / environment variable), TIDAK ditulis di file ini.
+  verify: {
+    etherscan: {
+      apiKey: configVariable("ETHERSCAN_API_KEY"),
+    },
+  },
 });
