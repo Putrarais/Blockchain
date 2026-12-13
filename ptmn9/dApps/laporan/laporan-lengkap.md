@@ -7,7 +7,9 @@
 **Contract di Sepolia:** [ISI ALAMAT] · **Etherscan:** `https://sepolia.etherscan.io/address/[ISI ALAMAT]`
 
 > Laporan ini merangkum seluruh pengerjaan dari awal: menulis smart contract di **Remix IDE**, memindahkannya ke **Hardhat**, membuat **frontend** (baca, tulis, event), **audit keamanan**, **dokumen IPFS**, sampai **deploy ke Sepolia** dan **Netlify**. Laporan rinci per praktikum ada di `laporan-audit.md`, `laporan-ipfs.md`, dan `laporan-sepolia.md`. Bagian bertanda `[ISI]` / `[TEMPEL]` diisi dengan data dan tangkapan layar milik kelompok.
-
+---
+UI UX
+![alt text](<../photo/Screenshot 2026-12-14 050329.png>) ![alt text](<../photo/Screenshot 2026-12-14 050354.png>) ![alt text](<../photo/Screenshot 2026-12-14 050417.png>) ![alt text](<../photo/Screenshot 2026-12-14 050542.png>) ![alt text](<../photo/Screenshot 2026-12-14 050601.png>) ![alt text](<../photo/Screenshot 2026-12-14 050628.png>) ![alt text](<../photo/Screenshot 2026-12-14 050656.png>)
 ---
 
 ## Daftar Isi
